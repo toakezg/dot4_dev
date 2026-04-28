@@ -1,0 +1,27 @@
+{
+  "id": "wired-2026-04-28-001",
+  "schema": "dot4.event.v1",
+  "source": "manual-test",
+  "type": "run",
+  "status": "success",
+  "ts": "2026-04-28T00:00:00+10:00",
+  "project": {
+    "name": "XP4Life",
+    "lane": "dot4-loop"
+  },
+  "data": {
+    "label": "Manual wired.json loop test",
+    "description": "Test event proving .4 pickup, courier delivery, XP4L ingestion, and visible update.",
+    "value": 1
+  },
+  "tags": [
+    "dot4",
+    "xp4l",
+    "courier",
+    "loop-test"
+  ],
+  "meta": {
+    "created_by": "toakezg",
+    "notes": "First clean v1 repeatability test after prior successful messy loop."
+  }
+}

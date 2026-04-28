@@ -1,0 +1,13 @@
+{
+  "id": "wired-2026-04-28-004",
+  "schema": "dot4.event.v1",
+  "source": "manual-test",
+  "type": "run",
+  "status": "success",
+  "ts": "2026-04-28T19:30:00+10:00",
+  "data": {
+    "label": "Total XP file test",
+    "value": 1
+  },
+  "tags": ["dot4", "xp4l", "courier", "total-xp-test"]
+}

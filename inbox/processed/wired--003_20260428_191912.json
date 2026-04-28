@@ -1,0 +1,13 @@
+{
+  "id": "wired-2026-04-28-003",
+  "schema": "dot4.event.v1",
+  "source": "manual-test",
+  "type": "run",
+  "status": "success",
+  "ts": "2026-04-28T18:30:00+10:11",
+  "data": {
+    "label": "Second XP4L handoff test",
+    "value": 1
+  },
+  "tags": ["dot4", "xp4l", "courier", "consumer-test"]
+}
