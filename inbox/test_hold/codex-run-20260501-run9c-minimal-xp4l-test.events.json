@@ -1,0 +1,30 @@
+{
+  "adapter": "vaultforge-xp4l-dot4-inbox.v1",
+  "records": [
+    {
+      "id": "codex-run-20260501-run9c-minimal-xp4l-test",
+      "occurred_at": "2026-05-01T01:06:52+10:00",
+      "source": "vaultforge-code",
+      "event": {
+        "type": "task.completed",
+        "category": "system",
+        "action": "health_check"
+      },
+      "metadata": {
+        "run": "RUN 9C",
+        "scope": "minimal XP4L test event dry-run",
+        "path_validated": "F:\\.4\\inbox\\events"
+      },
+      "tags": [
+        "codex",
+        "dot4",
+        "xp4l",
+        "dry-run",
+        "health-check"
+      ],
+      "context": {
+        "note": "Minimal adapter validation event. Created for dry-run only."
+      }
+    }
+  ]
+}
