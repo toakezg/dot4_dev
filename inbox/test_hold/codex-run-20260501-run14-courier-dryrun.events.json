@@ -1,0 +1,31 @@
+{
+  "adapter": "vaultforge-xp4l-dot4-inbox.v1",
+  "records": [
+    {
+      "id": "codex-run-20260501-run14-courier-dryrun",
+      "occurred_at": "2026-05-01T03:31:05+10:00",
+      "source": "vaultforge-code",
+      "event": {
+        "type": "task.completed",
+        "category": "system",
+        "action": "courier_dryrun"
+      },
+      "metadata": {
+        "run": "RUN 14",
+        "scope": "fresh courier event dry-run",
+        "courier": "F:\\.4\\stub.py",
+        "adapter_inbox": "F:\\.4\\inbox\\events"
+      },
+      "tags": [
+        "codex",
+        "dot4",
+        "courier",
+        "xp4l",
+        "dry-run"
+      ],
+      "context": {
+        "note": "Fresh adapter event created to prove the retargeted courier route in dry-run mode."
+      }
+    }
+  ]
+}
