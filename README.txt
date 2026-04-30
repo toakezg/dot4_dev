@@ -2,18 +2,27 @@ Courier = neutral (NOT XP4L-specific)
 
 This is the key correction.
 
-The courier should be something like:
+The courier is currently implemented in:
 
-find_dot4.py / dot4-courier
+stub.py
 
 It should:
 
-scan .4
-pick up events
-deliver them
+pick up active .4 event batches
+deliver them to the current adapter
+avoid owning scoring or XP rules
 
-It should NOT care about XP4L.
+It should NOT own XP4L scoring, state, or direct consumer logic.
 
 Think:
 
 postman, not accountant
+
+Current adapter target:
+
+F:\.4\inbox\events
+  -> F:\vaultforge\vaultforge-xp4l
+  -> python -m vaultforge_xp4l
+
+Default courier mode is dry-run. Use --live only when you intentionally want
+the adapter to finalize processed/rejected moves.

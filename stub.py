@@ -1,103 +1,136 @@
-from pathlib import Path
-from datetime import datetime
-import json
-import shutil
+from __future__ import annotations
+
+import argparse
+import os
+import subprocess
 import sys
-
-ROOT = Path("E:/")
-EVENTS_RELATIVE_PATH = Path(".4/inbox/events")
-
-sys.path.append("E:/XP4Life")
-from xp4l_consumer import process_event
+from pathlib import Path
 
 
-def find_event_dirs(root: Path):
-    return list(root.rglob(str(EVENTS_RELATIVE_PATH)))
+DEFAULT_DOT4_INBOX = Path(r"F:\.4\inbox\events")
+DEFAULT_XP4L_ROOT = Path(r"F:\vaultforge\vaultforge-xp4l")
+DEFAULT_XP4L_RULES = DEFAULT_XP4L_ROOT / "config" / "xp_rules.yaml"
 
 
-def load_event(event_file: Path):
-    with event_file.open("r", encoding="utf-8") as f:
-        return json.load(f)
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        description="Dot4 courier for delivering .4 event batches to the XP4L adapter."
+    )
+    parser.add_argument(
+        "--dot4-inbox",
+        default=str(DEFAULT_DOT4_INBOX),
+        help="Adapter inbox to scan. Defaults to F:\\.4\\inbox\\events.",
+    )
+    parser.add_argument(
+        "--xp4l-root",
+        default=str(DEFAULT_XP4L_ROOT),
+        help="vaultforge-xp4l repo root. Defaults to F:\\vaultforge\\vaultforge-xp4l.",
+    )
+    parser.add_argument(
+        "--rules",
+        default=str(DEFAULT_XP4L_RULES),
+        help="XP4L rules YAML path.",
+    )
+    parser.add_argument(
+        "--python",
+        default="",
+        help="Python executable to use. Defaults to the current Python.",
+    )
+    parser.add_argument(
+        "--output-json",
+        default="",
+        help="Optional output JSON path for the XP4L CLI result.",
+    )
+    parser.add_argument(
+        "--live",
+        action="store_true",
+        help="Finalize adapter moves. Default is dry-run, which leaves inbox files in place.",
+    )
+    parser.add_argument(
+        "--vault-root",
+        default="",
+        help="Optional XP4Life vault root for materialization.",
+    )
+    parser.add_argument(
+        "--state-path",
+        default="",
+        help="Optional persistent progression state path.",
+    )
+    parser.add_argument(
+        "--show-command",
+        action="store_true",
+        help="Print the resolved XP4L command before running it.",
+    )
+    return parser
 
 
-def move_event(event_file: Path, target_folder_name: str):
-    inbox_dir = event_file.parent.parent
-    target_dir = inbox_dir / target_folder_name
-    target_dir.mkdir(parents=True, exist_ok=True)
-
-    stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    target_file = target_dir / f"{event_file.stem}_{stamp}{event_file.suffix}"
-
-    shutil.move(str(event_file), str(target_file))
-    return target_file
+def resolve_python(args: argparse.Namespace) -> str:
+    if args.python:
+        return args.python
+    return sys.executable
 
 
-def deliver_to_xp4l(event: dict):
-    result = process_event(event)
-    print("XP4L:", result, "-", event.get("id"))
-    return result
+def build_command(args: argparse.Namespace) -> tuple[list[str], dict[str, str], Path]:
+    xp4l_root = Path(args.xp4l_root)
+    dot4_inbox = Path(args.dot4_inbox)
+    rules = Path(args.rules)
+
+    if not xp4l_root.is_dir():
+        raise SystemExit(f"vaultforge-xp4l root not found: {xp4l_root}")
+    if not dot4_inbox.is_dir():
+        raise SystemExit(f".4 inbox not found: {dot4_inbox}")
+    if not rules.is_file():
+        raise SystemExit(f"XP4L rules file not found: {rules}")
+
+    command = [
+        resolve_python(args),
+        "-m",
+        "vaultforge_xp4l",
+        "--dot4-inbox",
+        str(dot4_inbox),
+        "--rules",
+        str(rules),
+    ]
+
+    if args.vault_root:
+        command.extend(["--vault-root", args.vault_root])
+    if args.state_path:
+        command.extend(["--state-path", args.state_path])
+    if args.output_json:
+        command.extend(["--output-json", args.output_json])
+    if not args.live:
+        command.append("--dry-run")
+
+    env = os.environ.copy()
+    src_path = str(xp4l_root / "src")
+    existing_pythonpath = env.get("PYTHONPATH")
+    env["PYTHONPATH"] = (
+        src_path if not existing_pythonpath else f"{src_path}{os.pathsep}{existing_pythonpath}"
+    )
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
+    return command, env, xp4l_root
 
 
-def main():
-    print("DOT4 COURIER START")
-    print("Scanning:", ROOT)
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    command, env, xp4l_root = build_command(args)
 
-    event_dirs = find_event_dirs(ROOT)
-    print("Event dirs found:", len(event_dirs))
+    print("DOT4 COURIER START", flush=True)
+    print("Mode:", "live" if args.live else "dry-run", flush=True)
+    print("XP4L root:", xp4l_root, flush=True)
+    print("Inbox:", args.dot4_inbox, flush=True)
 
-    total_seen = 0
-    total_success = 0
-    total_skip = 0
-    total_fail = 0
-    total_error = 0
+    if args.show_command:
+        print("Command:", " ".join(command), flush=True)
 
-    for events_dir in event_dirs:
-        json_files = list(events_dir.glob("*.json"))
+    result = subprocess.run(command, cwd=xp4l_root, env=env, text=True)
 
-        if json_files:
-            print("\nDIR:", events_dir)
-            print("JSON files:", len(json_files))
-
-        for event_file in json_files:
-            total_seen += 1
-
-            try:
-                event = load_event(event_file)
-                result = deliver_to_xp4l(event)
-
-                if result == "SUCCESS":
-                    moved_to = move_event(event_file, "processed")
-                    total_success += 1
-                    print("PROCESSED:", moved_to)
-
-                elif result == "SKIP":
-                    moved_to = move_event(event_file, "processed")
-                    total_skip += 1
-                    print("DUPLICATE/SKIPPED:", moved_to)
-
-                else:
-                    moved_to = move_event(event_file, "failed")
-                    total_fail += 1
-                    print("FAILED:", moved_to)
-
-            except Exception as e:
-                total_error += 1
-                print("ERROR:", event_file, e)
-
-                try:
-                    moved_to = move_event(event_file, "failed")
-                    print("FAILED:", moved_to)
-                except Exception as move_error:
-                    print("FAILED TO MOVE ERROR FILE:", event_file, move_error)
-
-    print("\nDOT4 COURIER SUMMARY")
-    print("Seen:", total_seen)
-    print("Success:", total_success)
-    print("Skipped duplicates:", total_skip)
-    print("Failed validation:", total_fail)
-    print("Errored JSON/load:", total_error)
-    print("Done.")
+    print("DOT4 COURIER SUMMARY", flush=True)
+    print("Exit code:", result.returncode, flush=True)
+    print("Done.", flush=True)
+    return result.returncode
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
