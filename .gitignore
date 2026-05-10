@@ -5,3 +5,7 @@ desktop.ini
 back-up_legacy_pre-2804/
 inbox/processed/
 inbox/rejected/
+.dot4-targets.json
+inbox/failed/
+inbox/processed_legacy_dot4_event_v1/
+inbox/test_hold/
